@@ -17,7 +17,7 @@
     <div class="location"><b></b> 晴 空 海 岸 <b></b></div>
     <div class="choices">
       <button id="start" class="primary"><i data-icon="run"></i>体感开跑</button>
-      <button id="keyboard"><i data-icon="pad"></i>按键试玩</button>
+      <button id="keyboard"><i data-icon="pad"></i><span id="manualLabel">按键试玩</span></button>
     </div>
     <div class="note" id="menuNote">摄像头只在本机识别动作</div>
   </div>
@@ -37,18 +37,18 @@
 <button id="fullscreen" title="全屏" aria-label="全屏"><i data-icon="full"></i></button>
 <button id="pause" title="暂停" aria-label="暂停" hidden><i data-icon="pause"></i></button></nav>
 <div id="controls" hidden>
-  <button data-key="ArrowLeft" aria-label="左移"><i data-icon="left"></i></button><button data-key="ArrowRight" aria-label="右移"><i data-icon="right"></i></button>
-  <button data-key="KeyW">加速</button><button data-key="KeyE">摘宝</button><button data-key="ArrowDown">蹲</button><button data-key="Space">跳</button>
+  <div class="swipe-hint">上滑跳跃 · 下滑下蹲<br>左右滑动换道</div>
+  <button type="button" id="raise" aria-label="举手"><i data-icon="hand"></i>举手</button>
 </div>
 <section class="overlay" id="help" hidden>
   <article><h2>出发指南</h2><div class="guide">
     <div><i data-icon="run"></i><b>原地跑或摆臂</b><small>加速　W</small></div>
-    <div><i data-icon="move"></i><b>横移换道，归位回中</b><small>← → / A D</small></div>
-    <div><i data-icon="up"></i><b>小跳越过橙色矮栏</b><small>空格 / ↑</small></div>
-    <div><i data-icon="down"></i><b>下蹲躲过紫色横梁</b><small>按住 ↓ / S</small></div>
-    <div><i data-icon="hand"></i><b>同道举手摘宝</b><small>E</small></div>
+    <div><i data-icon="move"></i><b>横移一次换一道</b><small>← →</small></div>
+    <div><i data-icon="up"></i><b>小跳越过橙色矮栏</b><small>↑</small></div>
+    <div><i data-icon="down"></i><b>下蹲躲过紫色横梁</b><small>按住 ↓</small></div>
+    <div><i data-icon="hand"></i><b>同道举手摘宝</b><small>空格</small></div>
   </div>
-  <p>按 V 或点右上角的倍速按钮切换跑速。跟着金币走，避开路障和炸弹。连续过障每 3 次提升倍率，最高 4 倍。每 6 次获得一层护盾，能抵挡一次碰撞。失误扣一颗心并清空连击。</p>
+  <p>按 V 或点右上角的倍速按钮切换跑速。体感换道时，向同一方向连换两道需先停稳，再横移一次。跟着金币走，避开路障和炸弹。连续过障每 3 次提升倍率，最高 4 倍。每 6 次获得一层护盾，能抵挡一次碰撞。失误扣一颗心并清空连击。</p>
   <p>宝箱加 150 分，爱心回血，磁铁自动吸金 8 秒。体感模式看得见头肩就能玩，站在留有活动空间的位置。</p>
   <button class="primary" id="closeHelp">知道了</button></article>
 </section>

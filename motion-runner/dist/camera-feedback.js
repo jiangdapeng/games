@@ -28,7 +28,7 @@ export class CameraFeedback{
       const badge=$('visible-'+part);badge.classList.toggle('seen',seen);badge.classList.toggle('missing',!seen&&!optional);
       this.text('visible-'+part,(seen?'✓ ':'')+label+(!seen?(optional?' 可选':' 未入镜'):''));
     }
-    this.text('laneFeedback','站位 · '+['左道','中道','右道'][(c.lean.lane??0)+1]);
+    this.text('laneFeedback','当前 · '+['左道','中道','右道'][this.game.lane+1]);
     this.text('leanFeedback',!ready?'头肩入镜，站稳片刻':this.game.time<=this.game.reachUntil?'已举手 · 可以摘取':'手举过肩，摘取空中奖励');
     this.text('cameraHint',!fresh?'后退一点，让头部和双肩入镜':!c.visible?.shoulders?'双肩未完整入镜，请稍微后退':!c.visible?.head?'头部未入镜，建议稍微后退':'不必拍到脚 · 画面镜像显示');
     if(this.folded)return;

@@ -4,7 +4,7 @@ export class BodyControls{
   constructor(game,onStatus){
     this.game=game;this.onStatus=onStatus;this.effort=0;this.lastStep=-Infinity;this.side=null;this.ready=false;this.lastTick=null;this.lastPose=-Infinity;this.lastSeen=-Infinity;this.recoverUntil=0;
     this.canPlay=()=>this.game.status==='playing';
-    this.lateral=new LateralMotion();this.lean={value:0,direction:0};this.points=null;
+    this.lateral=new LateralMotion();this.points=null;
     this.engine=new MotionEngine();
     this.engine.playing=()=>this.canPlay();
     this.engine.nearBar=()=>this.canPlay()&&this.game.jumpPrompt;
@@ -12,8 +12,9 @@ export class BodyControls{
       if(!this.ready||!this.canPlay()||!this.reliableNow(t))return;
       const v=this.engine.vertical,r=v.reference,a=v.sample(p),l=this.lateral;
       if(!a||!l.reference)return;
-      if(!jumpOnly&&hips&&Math.abs(dx)>.012){
-        this.game.lane=l.choose(l.position-dx/l.reference.width);
+      if(!jumpOnly&&hips&&p===this.engine.anchor&&Math.abs(dx)>.012){
+        const step=l.predict(dx,this.engine.anchorTime);
+        if(step)this.game.steer(step);
       }
       if(v.phase==='airborne')return;
       const assisted=this.game.jumpPrompt;
@@ -46,11 +47,11 @@ export class BodyControls{
     this.lastPose=time;
     this.ready=this.ready||Boolean(this.engine.vertical.reference);
     if(!this.ready){this.onStatus('站稳片刻，正在校准身高');return;}
-    this.lean=this.lateral.update(p,time);
-    if(!this.canPlay())return;
+    if(!this.canPlay()){this.resetLaneInput();return}
+    const step=this.lateral.update(p,time);
+    if(step)this.game.steer(step);
     const torso=this.engine.vertical.reference?.scale||.25;
     this.game.setCrouch(this.engine.vertical.phase==='down');
-    this.game.lane=this.lean.lane;
     const raised=[[15,11],[16,12]].some(([wrist,shoulder])=>
       valid(wrist)&&valid(shoulder)&&p[wrist].y<p[shoulder].y-.12*torso);
     if(raised)this.game.reach();
@@ -72,9 +73,13 @@ export class BodyControls{
 
     if(now-this.lastStep>850)this.effort*=Math.exp(-dt*6);return this.effort;
   }
+  resetLaneInput(){
+    this.lateral.reset();
+    if(this.ready&&this.points)this.lateral.update(this.points,this.poseTime);
+  }
   reset(){
     this.engine.reset();this.lateral.reset();this.ready=false;this.effort=0;this.lastStep=-Infinity;this.lastTick=null;this.side=null;
-    this.lastPose=-Infinity;this.lastSeen=-Infinity;this.recoverUntil=0;this.points=null;this.visible={};this.lean={value:0,direction:0};
+    this.lastPose=-Infinity;this.lastSeen=-Infinity;this.recoverUntil=0;this.points=null;this.visible={};
   }
   trackingReady(now){return this.ready&&now-this.lastSeen<2600&&now-this.lastPose<5000;}
   reliableNow(now){return this.ready&&now-this.lastPose<300&&now>=this.recoverUntil&&!!this.engine.vertical.reference;}
