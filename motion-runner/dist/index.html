@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#057bff">
+<title>拾光疾跑 · 晴空海岸</title>
+<link rel="preload" href="./sprint.png" as="image">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="world"></canvas><canvas id="effects"></canvas>
+<main id="menu">
+  <div class="intro">
+    <div class="series"><i></i> SUNNY SPRINT <i></i></div>
+    <h1><span data-text="拾光">拾光</span><span data-text="疾跑">疾跑</span></h1>
+    <div class="location"><b></b> 晴 空 海 岸 <b></b></div>
+    <div class="choices">
+      <button id="start" class="primary"><i data-icon="run"></i>体感开跑</button>
+      <button id="keyboard"><i data-icon="pad"></i>按键试玩</button>
+    </div>
+    <div class="note" id="menuNote">摄像头只在本机识别动作</div>
+  </div>
+  <footer><strong><i data-icon="cup"></i>个人最佳 <em id="personalBest">0</em></strong><button id="how"><i data-icon="help"></i>玩法说明</button></footer>
+</main>
+<div id="hud" hidden>
+  <div class="score panel"><div><i data-icon="star"></i><strong id="points">0</strong></div>
+    <div id="life"><i data-icon="heart"></i><i data-icon="heart"></i><i data-icon="heart"></i><i data-icon="shield"></i></div>
+  </div>
+  <div class="distance panel"><strong id="meters">0</strong> m <span id="speed"></span><div class="rail"><b id="progress"></b></div></div>
+  <div class="chain panel"><em id="factor">×1</em><span id="streak">0 连击</span><div id="energy"><b></b><b></b><b></b><b></b><b></b><b></b></div><small id="buff"></small></div>
+  <div id="cue" hidden><i></i><span></span><b></b></div>
+  <div id="toast" role="status"></div>
+  <div id="coach"></div>
+</div>
+<nav><button id="pace" type="button" title="切换跑速（V）" aria-label="切换跑速（V）" hidden>2×</button><button id="home" title="回到首页" aria-label="回到首页" hidden><i data-icon="home"></i></button><button id="sound" title="音乐和音效" aria-label="音乐和音效"><i data-icon="sound"></i></button>
+<button id="fullscreen" title="全屏" aria-label="全屏"><i data-icon="full"></i></button>
+<button id="pause" title="暂停" aria-label="暂停" hidden><i data-icon="pause"></i></button></nav>
+<div id="controls" hidden>
+  <button data-key="ArrowLeft" aria-label="左移"><i data-icon="left"></i></button><button data-key="ArrowRight" aria-label="右移"><i data-icon="right"></i></button>
+  <button data-key="KeyW">加速</button><button data-key="KeyE">摘宝</button><button data-key="ArrowDown">蹲</button><button data-key="Space">跳</button>
+</div>
+<section class="overlay" id="help" hidden>
+  <article><h2>出发指南</h2><div class="guide">
+    <div><i data-icon="run"></i><b>原地跑或摆臂</b><small>加速　W</small></div>
+    <div><i data-icon="move"></i><b>横移换道，归位回中</b><small>← → / A D</small></div>
+    <div><i data-icon="up"></i><b>小跳越过橙色矮栏</b><small>空格 / ↑</small></div>
+    <div><i data-icon="down"></i><b>下蹲躲过紫色横梁</b><small>按住 ↓ / S</small></div>
+    <div><i data-icon="hand"></i><b>同道举手摘宝</b><small>E</small></div>
+  </div>
+  <p>按 V 或点右上角的倍速按钮切换跑速。跟着金币走，避开路障和炸弹。连续过障每 3 次提升倍率，最高 4 倍。每 6 次获得一层护盾，能抵挡一次碰撞。失误扣一颗心并清空连击。</p>
+  <p>宝箱加 150 分，爱心回血，磁铁自动吸金 8 秒。体感模式看得见头肩就能玩，站在留有活动空间的位置。</p>
+  <button class="primary" id="closeHelp">知道了</button></article>
+</section>
+<section id="loading" class="overlay" hidden><article><h2 id="loadTitle">连接摄像头</h2><p id="inputStatus"></p><button id="fallback" class="primary">切换按键试玩</button><button class="plain" id="cancel">返回首页</button></article></section>
+<section id="pausePanel" class="overlay" hidden><article><h2 id="pauseTitle">休息一下</h2><p id="pauseNote"></p><button id="resume" class="primary">继续跑</button><button class="plain" id="exit">返回首页</button></article></section>
+<section id="results" class="overlay" hidden><article>
+  <div class="series" id="rank"></div><h2 id="final"></h2>
+  <div class="recap"><strong id="far"></strong><strong id="combo"></strong><strong id="perfect"></strong></div>
+  <p id="lesson"></p><button id="retry" class="primary">再跑一次</button><button class="plain" id="back">返回首页</button>
+</article></section>
+<aside id="cameraPanel" class="panel" hidden>
+  <header><span id="cameraState"></span><button id="cameraFold">收起</button></header>
+  <div id="cameraDetails">
+    <div class="camera-frame"><video id="camera" muted playsinline></video><canvas id="posePreview" width="320" height="240"></canvas><span id="laneFeedback"></span></div>
+    <div class="parts"><span id="visible-head"></span><span id="visible-shoulders"></span><span id="visible-hips"></span><span id="visible-knees"></span></div>
+    <div id="cameraHint"></div><div id="leanFeedback"></div>
+    <div class="actions"><button id="cameraMode">仅看骨架</button><button id="recenter">重新校准</button></div>
+  </div>
+</aside>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

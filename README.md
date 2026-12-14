@@ -1,6 +1,16 @@
 # games
 games written by AI
 
+## 拾光疾跑 · 晴空海岸（V11）
+
+[游戏目录与完整玩法](motion-runner/README.md) · [第三方许可](motion-runner/THIRD_PARTY.md)
+
+用笔记本摄像头控制小狐在三车道上奔跑。横移换道、小跳越栏、下蹲躲避横梁，举手摘取空中宝箱。摄像头画面只在本机处理，也支持按键和触屏。默认以 2 倍速度开跑，按 **V** 可在 1 倍、1.5 倍和 2 倍间切换。
+
+下载仓库并解压，在 Mac 上双击 `motion-runner/启动游戏.command`，或在仓库根目录运行 `python3 motion-runner/launch.py`。需要 Python 3，建议使用 Chrome。
+
+![拾光疾跑的海岛高架赛道与小狐跑者](motion-runner/screenshots/sprint.jpg)
+
 ## 体感水果切 · 离线单文件版
 
 通过摄像头识别双手挥动来切水果，也支持鼠标和触屏。六个递进关卡，每关完整挑战 45 秒，以最终得分挑战个人纪录。游戏、姿态识别模型和运行时全部内置在约 20 MB 的 [fruit_slice.html](fruit_slice.html) 中，可直接用浏览器打开，断网也能运行。
