@@ -37,6 +37,7 @@ footer strong i,em{color:var(--yellow)}em{font:italic 1000 1.35em Arial}
 .empty{opacity:.22}
 .distance{top:var(--pad);left:50%;transform:translateX(-50%);min-width:13em;text-align:center}
 #speed{margin-left:1em;color:#70faff}
+#surge:not(:empty){margin-left:.5em;color:var(--yellow);font-weight:900;white-space:nowrap}
 .rail,#energy{margin-top:.32em;height:.36em;display:flex;gap:.22em}
 .rail{background:#33548d;border-radius:1em;overflow:hidden}.rail b{background:#4affe8;transform-origin:left;width:100%}
 .chain{top:calc(var(--pad) + 5.94em);left:var(--pad);min-width:9em}

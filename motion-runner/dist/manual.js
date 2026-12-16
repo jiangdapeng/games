@@ -1,3 +1,4 @@
+import {actionAt} from './course.js';
 // Manual controls use game time, so a pause or a new run cannot leave a
 // delayed action behind. A swipe commits once, as soon as its axis is clear.
 export function swipeDirection(dx,dy,threshold){
@@ -36,7 +37,7 @@ export class ManualControls {
     }
     if(action==='down'){
       const o=g.next,eta=(o.s-g.distance)/g.speed;
-      const hold=o.type==='duck'&&eta<=1.9?Math.max(.65,eta+.2):.9;
+      const hold=eta<=1.9&&actionAt(o,g.lane)==='duck'?Math.max(.65,eta+.2):.9;
       this.duckUntil=g.time+hold;
       g.setCrouch(true);
     }

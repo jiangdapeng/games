@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import {Runner,pace,EFFORT_BOOST,JUMP_CUE} from '../dist/core.js';
+import {Runner,pace,EFFORT_BOOST,JUMP_CUE,speedFactor} from '../dist/core.js';
 import {BodyControls} from '../dist/controls.js';
+import {canJump} from '../dist/course.js';
 
 function setup(near=true){
   const g=new Runner(10),c=new BodyControls(g,()=>{});
@@ -70,20 +71,20 @@ for(const fps of [30,60,90]){
 }
 const g=new Runner(17);g.start();g.protected=true;
 assert.equal(g.speed,8.45);
-let lastBar=0,lastType='';
-for(let n=0;n<10000;n++){
+let lastBar=0,lastJump=false;
+while(g.travel<10000){
   const row=g.next;
   if(row&&!row.air&&row.s>lastBar){
     if(lastBar){
-      const seconds=(row.s-lastBar)/(pace(row.s)+EFFORT_BOOST);
-      assert(seconds>=1.58-1e-6);
-      if(lastType==='jump'&&row.type==='jump')assert(seconds>=2.08-1e-6);
+      const seconds=(row.s-lastBar)/((pace(row.s)+EFFORT_BOOST)*speedFactor(row.s*2));
+      assert(seconds>=(row.s*2<2000?1.58:1.42)-1e-6);
+      if(lastJump&&canJump(row))assert(seconds>=2.08-1e-6);
     }
-    lastBar=row.s;lastType=row.type;
+    lastBar=row.s;lastJump=canJump(row);
   }
   g.update(1/60,1);
 }
-assert(Math.abs(g.speed-12.7)<.001);
+assert(Math.abs(g.speed-12.7*1.1**4)<.001);
 console.log('PASS takeoff, rejection of non-jumps, cue timing, no automatic clears, and spacing at full speed');
 {
   const {g,c,count}=setup();

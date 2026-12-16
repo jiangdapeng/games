@@ -27,7 +27,7 @@
   <div class="score panel"><div><i data-icon="star"></i><strong id="points">0</strong></div>
     <div id="life"><i data-icon="heart"></i><i data-icon="heart"></i><i data-icon="heart"></i><i data-icon="shield"></i></div>
   </div>
-  <div class="distance panel"><strong id="meters">0</strong> m <span id="speed"></span><div class="rail"><b id="progress"></b></div></div>
+  <div class="distance panel"><strong id="meters">0</strong> m <span id="speed"></span><span id="surge" title="里程累计提速"></span><div class="rail"><b id="progress"></b></div></div>
   <div class="chain panel"><em id="factor">×1</em><span id="streak">0 连击</span><div id="energy"><b></b><b></b><b></b><b></b><b></b><b></b></div><small id="buff"></small></div>
   <div id="cue" hidden><i></i><span></span><b></b></div>
   <div id="toast" role="status"></div>
@@ -48,8 +48,8 @@
     <div><i data-icon="down"></i><b>下蹲躲过紫色横梁</b><small>按住 ↓</small></div>
     <div><i data-icon="hand"></i><b>同道举手摘宝</b><small>空格</small></div>
   </div>
-  <p>按 V 或点右上角的倍速按钮切换跑速。体感换道时，向同一方向连换两道需先停稳，再横移一次。跟着金币走，避开路障和炸弹。连续过障每 3 次提升倍率，最高 4 倍。每 6 次获得一层护盾，能抵挡一次碰撞。失误扣一颗心并清空连击。</p>
-  <p>宝箱加 150 分，爱心回血，磁铁自动吸金 8 秒。体感模式看得见头肩就能玩，站在留有活动空间的位置。</p>
+  <p>每 2 公里提速 10%，共 4 次。按 V 或点右上角切换倍速。体感连续同向换道时，停稳后再横移一次。跟着金币走，避开路障和炸弹。连续过障每 3 次提升倍率，最高 4 倍。每 6 次获得一层护盾，能抵挡一次碰撞。失误扣一颗心并清空连击。</p>
+  <p>橙色浮标跳过去，紫色无人机蹲下穿过，空道可直接通过。绕开货箱和螃蟹的红圈。宝箱加 150 分，爱心回血，磁铁吸金 8 秒。体感模式请露出头肩，留足活动空间。</p>
   <button class="primary" id="closeHelp">知道了</button></article>
 </section>
 <section id="loading" class="overlay" hidden><article><h2 id="loadTitle">连接摄像头</h2><p id="inputStatus"></p><button id="fallback" class="primary">切换按键试玩</button><button class="plain" id="cancel">返回首页</button></article></section>

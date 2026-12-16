@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {Runner,pace,EFFORT_BOOST} from '../dist/core.js';
 import {BodyControls} from '../dist/controls.js';
+import {actionAt} from '../dist/course.js';
 import {match} from '../dist/flow.js';
 
 const game=new Runner(37);
@@ -42,24 +43,27 @@ console.log('Pose, lane separation, feet-free jump/duck, retry and patch trackin
 const counts={};let maxObjects=0;
 for(let seed=0;seed<12;seed++){
   const g=new Runner(seed);g.start();
-  g.addEventListener('hurt',()=>assert.fail('unexpected damage'));
+  let damage;
+  g.addEventListener('hurt',e=>{damage=e.detail.reason});
   g.addEventListener('bonus',e=>{const k=e.detail.object.type;counts[k]=(counts[k]||0)+1});
   g.addEventListener('pass',e=>{const k=e.detail.type;counts[k]=(counts[k]||0)+1});
   let speed=g.speed;
-  while(g.distance<2500){
+  while(g.travel<10000){
     const o=g.next,eta=(o.s-g.distance)/g.speed;
     if(o.air){g.lane=o.lane;if(eta<.27)g.reach()}
-    if(o.type==='gate'||o.type==='bomb')g.lane=o.safeLane;
-    g.setCrouch(o.type==='duck'&&eta<.52);
-    if(o.type==='jump'&&eta<.55&&g.time-g.jumpTime>1.3)g.jump();
+    if(!o.air&&o.safeLane!==g.lane&&eta<.7)g.steer(Math.sign(o.safeLane-g.lane));
+    const action=actionAt(o,g.lane);
+    g.setCrouch(action==='duck'&&eta<.52);
+    if(action==='jump'&&eta<.55&&g.time-g.jumpTime>1.3)g.jump();
     g.update(1/[30,60,90][seed%3],seed%2);
-    assert(g.speed>=speed&&g.speed<=pace(910)+EFFORT_BOOST);speed=g.speed;
+    assert.equal(damage,undefined,'unexpected hit at '+g.travel+' on '+damage);
+    assert(g.speed>=speed&&g.speed<=(pace(910)+EFFORT_BOOST)*g.boost);speed=g.speed;
     maxObjects=Math.max(maxObjects,g.objects.length);
   }
-  assert(g.shield&&g.multiplier===4&&g.checkpoint===20);
+  assert(g.shield&&g.multiplier===4&&g.checkpoint===40);
 }
-assert.equal(Object.keys(counts).length,7);assert(maxObjects<80);
-console.log('60 km at double speed, variable frame rates, max objects',maxObjects,counts);
+assert.equal(Object.keys(counts).length,13);assert(maxObjects<80);
+console.log('120 km at double speed, variable frame rates, max objects',maxObjects,counts);
 const g=new Runner(2);g.start();
 for(let i=0;i<6;i++)g.pass('jump',true);
 assert.equal(g.multiplier,3);assert(g.shield);

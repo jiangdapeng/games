@@ -124,7 +124,7 @@ export class Fox {
   animate(g,dt){
     const jump=g.jumpHeight,air=Math.min(1,jump*2);
     // Let the stride length grow with speed instead of spinning the legs.
-    this.phase+=(6.1+g.speed*.94+2.1*(g.rate-1))*dt;
+    this.phase+=(6.1+Math.min(g.speed,14.5)*.94+2.1*(g.rate-1))*dt;
     const t=this.phase,s=Math.sin(t),follow=1-Math.exp(-dt*21);
     this.low+=((g.crouch&&!air?1:0)-this.low)*follow;
     this.high+=((g.reachUntil>g.time?1:0)-this.high)*follow;

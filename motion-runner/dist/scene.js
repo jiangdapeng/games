@@ -1,3 +1,4 @@
+import {coastModel,crabLane} from './coast-obstacles.js';
 import {T,Fox,group,bake,box,oval,cylinder,spike,star,part,ink,white,aqua,gold,blue} from './model.js';
 const tau=Math.PI*2,red=0xff2545,violet=0x8025ed;
 function texture(w,h,draw){
@@ -151,6 +152,8 @@ function prefab(type){
     box(g,c,0,y,.109,7.07,.752,.423);
     for(const k of [-1,1])box(g,up?gold:0xff8eff,0,y+k*.349,.327,7.05,.072,.03);
     for(let i=-3;i<=3;i++)chevron(g,i*1.01,y,.36,up?1:-1,white,1.05);
+  }else if(['cargo','buoy','drone','rotor','crab','target'].includes(type)){
+    coastModel(g,type,chevron);
   }else{
     part(g,new T.TorusGeometry(.695,.055,7,32),gold,0,0,0);
     if(type==='chest'){
@@ -226,7 +229,7 @@ export class World {
     }));scene.add(this.shield);
     this.batch={};this.matrix=new T.Object3D();
     const material=new T.MeshPhongMaterial({vertexColors:true,shininess:48,specular:0x383154});
-    for(const key of ['jump','duck','gate','bomb','gem','chest','heart','magnet']){
+    for(const key of ['jump','duck','gate','bomb','gem','chest','heart','magnet','cargo','buoy','drone','rotor','crab','target']){
       const batch=this.batch[key]=new T.InstancedMesh(prefab(key),material,40);
       batch.frustumCulled=false;batch.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(batch);
     }
@@ -249,6 +252,11 @@ export class World {
     const mean=this.cost/this.samples;this.samples=this.cost=0;
     const q=mean>21?Math.max(.65,this.quality-.13):mean<17?Math.min(1,this.quality+.04):this.quality;
     if(q!==this.quality){this.quality=q;this.resize()}
+  }
+  place(type,x,y,z,yaw=0,roll=0){
+    const b=this.batch[type],m=this.matrix;
+    m.position.set(x,y,z);m.rotation.set(0,yaw,roll);m.updateMatrix();
+    b.setMatrixAt(b.count++,m.matrix);
   }
   update(g,dt,shock=0){
     const s=g.travel,t=g.time;
@@ -278,6 +286,21 @@ export class World {
       if(depth>72)break;
       if(o.done||depth<-.45)continue;
       const gap=o.s-g.distance;
+      if(o.cells){
+        for(let i=0;i<3;i++){
+          const kind=o.cells[i],x=(i-1)*2.45;
+          if(!kind)continue;
+          if(kind==='drone'){
+            const y=.06*Math.sin(t*5+i);
+            this.place(kind,x,y,-depth);
+            for(const k of [-1,1])this.place('rotor',x+.79*k,2.47+y,-depth,k*t*19);
+          }else if(kind==='crab'){
+            this.place('target',x,0,-depth);
+            this.place(kind,2.45*crabLane(o,gap,g.boost),.052+.049*Math.sin(t*15),-depth,0,.055*Math.sin(t*12));
+          }else this.place(kind,x,0,-depth);
+        }
+        continue;
+      }
       const b=this.batch[o.type],coin=o.type==='gem';
       m.rotation.set(0,coin?.68*Math.sin(t*4+o.s*.36):o.air?.28*Math.sin(t*3):0,0);
       const y=coin?.69+.069*Math.sin(t*5+gap)+(o.lift||0):o.air?2.38+.132*Math.sin(t*3.5):0;

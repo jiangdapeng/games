@@ -1,8 +1,9 @@
+import {Course,actionAt,canJump} from './course.js';
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function seeded(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296}
 export const prizes={chest:150,heart:40,magnet:50};
-const lanes=[-1,0,1];
 export const JUMP_CUE=1.52, JUMP_GRACE=.34, EFFORT_BOOST=.85;
+export const STAGE_METERS=2000, STAGES=4, STAGE_GAIN=.10, RAMP_METERS=120;
 function ramp(d,start,end){
   const t=clamp((d-start)/(end-start),0,1);
   return t*t*(3-2*t);
@@ -11,6 +12,13 @@ function ramp(d,start,end){
 export function pace(d){
   return 8.45+.85*ramp(d,0,90)+.9*ramp(d,125,275)+
     .9*ramp(d,330,535)+.75*ramp(d,610,910);
+}
+// Milestones use the HUD odometer, including any manual rate changes.
+export function speedFactor(meters){
+  if(meters<STAGE_METERS)return 1;
+  if(meters>=STAGES*STAGE_METERS+RAMP_METERS)return (1+STAGE_GAIN)**STAGES;
+  const stage=Math.floor(meters/STAGE_METERS);
+  return (1+STAGE_GAIN)**(stage-1)*(1+STAGE_GAIN*ramp(meters%STAGE_METERS,0,RAMP_METERS));
 }
 export class Runner extends EventTarget {
   constructor(seed){super();this.seed=seed;this.targetRate=2;this.reset()}
@@ -25,10 +33,11 @@ export class Runner extends EventTarget {
   depth(o){return (o.s-this.distance)*this.rate}
   emit(type,detail={}){this.dispatchEvent(new CustomEvent(type,{detail}))}
   reset(){
-    Object.assign(this,{status:'ready',time:0,rate:this.targetRate,travel:0,distance:0,speed:pace(0),score:0,hearts:3,shield:false,
+    Object.assign(this,{status:'ready',time:0,rate:this.targetRate,travel:0,distance:0,speed:pace(0),boost:1,score:0,hearts:3,shield:false,
       streak:0,bestStreak:0,gems:0,perfect:0,bonusCount:0,passed:0,magnet:0,invincible:0,slow:0,
       jumpDuration:1.18,jumpTime:-10,jumpTarget:null,crouch:false,reachUntil:-10,lane:0,lanePosition:0,effort:0,protected:false,
-      objects:[],row:0,lastRow:0,route:0,deck:[],random:seeded(this.seed??Date.now()),checkpoint:0});
+      objects:[],row:0,lastRow:0,random:seeded(this.seed??Date.now()),checkpoint:0});
+    this.course=new Course(this.random);
     this.extend();
   }
   start(){this.status='playing';this.emit('start')}
@@ -36,36 +45,29 @@ export class Runner extends EventTarget {
   extend(){
     while(this.lastRow<this.distance+105){
       const n=this.row++,prev=this.lastRow;
-      if(!this.deck.length){
-        this.deck=['gate','duck','jump','bomb','gate','jump','duck'];
-        for(let i=this.deck.length-1;i>0;i--){
-          const j=Math.floor(this.random()*(i+1));
-          [this.deck[i],this.deck[j]]=[this.deck[j],this.deck[i]];
-        }
-      }
-      const type=['jump','duck','gate','bomb','jump','gate'][n]??this.deck.pop();
+      const row=this.course.next(n,this.travel+(prev-this.distance)*this.rate);
+      const {lane:old,safeLane}=row;
       const prize=n%3===1?['chest','magnet','heart','chest','magnet','chest'][(n-1)/3%6]:null;
       // Keep reaction time even when running flat out. Longer gaps around a
       // pickup and consecutive hurdles allow the player to reset their stance.
-      const repeatJump=type==='jump'&&this.objects.at(-1)?.type==='jump';
-      const seconds=prize?2.53:repeatJump?2.08:1.58;
-      const minGap=(pace(prev+36)+EFFORT_BOOST)*seconds;
+      const repeatJump=canJump(row)&&canJump(this.objects.at(-1));
+      // Reserve enough room even if the player switches to 2× before this
+      // row. At full effort the longest pickup row is under 50 course metres.
+      const ahead=speedFactor(this.travel+2*(prev+50-this.distance));
+      const difficulty=(ahead-1)/((1+STAGE_GAIN)**STAGES-1);
+      const seconds=prize?2.53:repeatJump?2.08:1.58-.16*difficulty;
+      const minGap=(pace(prev+36)+EFFORT_BOOST)*ahead*seconds;
       const gap=Math.max(prize?27:19.5,minGap)+this.random()*2;
       const s=this.lastRow=[20,46,67,89,116][n]??prev+gap;
-      const old=this.route;
-      if(type==='gate'||type==='bomb'){
-        this.route=old===0?(n===2||this.random()<.5?-1:1):0;
-      }
-      const safeLane=this.route;
-      const blocked=type==='gate'?lanes.filter(l=>l!==safeLane):type==='bomb'?[old]:[];
+      const lift=actionAt(row,safeLane)==='jump';
       const middle=(s+prev)/2;
-      for(let i=prev+(n?3:4);i<s-1.8;i+=2.55){
-        if(prize&&Math.abs(i-middle)<2)continue;
-        const lane=i<s-Math.max(11,pace(s)*1.22)?old:safeLane;
-        this.objects.push({type:'gem',lane,s:i,lift:type==='jump'?Math.max(0,1.45-(s-i)*.32):0});
+      for(let i=prev+(n?3:4);i<s-1.8;i+=2.55*ahead){
+        if(prize&&Math.abs(i-middle)<2*ahead)continue;
+        const lane=i<s-Math.max(11,pace(s)*ahead*1.22)?old:safeLane;
+        this.objects.push({type:'gem',lane,s:i,lift:lift?Math.max(0,1.45-(s-i)*.32):0});
       }
       if(prize)this.objects.push({type:prize,s:middle,lane:old,air:true});
-      this.objects.push({type,s,blocked,safeLane,lane:old});
+      row.s=s;this.objects.push(row);
     }
     this.objects.sort((a,b)=>a.s-b.s);
   }
@@ -78,7 +80,7 @@ export class Runner extends EventTarget {
   }
   get jumpPrompt(){
     const o=this.next;
-    return o.type==='jump'&&o.s-this.distance<=this.speed*(JUMP_CUE+.12)&&o!==this.jumpTarget;
+    return actionAt(o,this.lane)==='jump'&&o.s-this.distance<=this.speed*(JUMP_CUE+.12)&&o!==this.jumpTarget;
   }
   jump(){
     if(this.status!=='playing'||this.time-this.jumpTime<this.jumpDuration-.14||this.crouch)return false;
@@ -115,7 +117,9 @@ export class Runner extends EventTarget {
     dt=clamp(dt,0,.1);this.time+=dt;this.effort=clamp(effort,0,1);
     for(const k of ['slow','invincible','magnet'])this[k]=Math.max(0,this[k]-dt);
     const cruise=pace(this.distance);
-    this.speed+=((this.slow?cruise*.74:cruise+EFFORT_BOOST*this.effort)-this.speed)*(1-Math.exp(-dt*5));
+    this.boost=speedFactor(this.travel);
+    const target=this.slow?cruise*.74:cruise+EFFORT_BOOST*this.effort;
+    this.speed+=(target*this.boost-this.speed)*(1-Math.exp(-dt*5));
     // Ease live changes so the road never jumps back to a new origin.
     const old=this.velocity;
     this.rate+=clamp(this.targetRate-this.rate,-dt*.72,dt*.72);
@@ -125,12 +129,12 @@ export class Runner extends EventTarget {
     if(this.lastRow<this.distance+80)this.extend();
     for(const o of this.objects){
       const gap=o.s-this.distance;
-      if(gap>3)break;
+      if(gap>3*this.boost)break;
       if(o.done)continue;
       const aligned=Math.abs(this.lanePosition-o.lane)<.54;
       if(o.air){
-        if(gap < -2.3)o.done=true;
-        else if(gap<2.4&&aligned&&this.time<=this.reachUntil){
+        if(gap < -2.3*this.boost)o.done=true;
+        else if(gap<2.4*this.boost&&aligned&&this.time<=this.reachUntil){
           o.done=true;this.bonusCount++;
           let value=prizes[o.type];
           if(o.type==='heart'){if(this.hearts===3)value+=60;else this.hearts++}
@@ -147,13 +151,14 @@ export class Runner extends EventTarget {
       }else if(gap<=0){
         o.crossedAt??=this.time;
         const age=this.time-this.jumpTime;
-        const ok=o.type==='jump'?(o===this.jumpTarget||age<=1.48):o.type==='duck'?this.crouch&&this.jumpHeight<.55:
-          !o.blocked.includes(Math.round(this.lanePosition));
+        const action=actionAt(o,Math.round(this.lanePosition));
+        const ok=action==='jump'?(o===this.jumpTarget||age<=1.48):action==='duck'?this.crouch&&this.jumpHeight<.55:
+          action==='hold';
         // Accept late camera frames, including last-moment sidesteps away from bombs.
-        if(!ok&&this.time-o.crossedAt<(o.type==='jump'?JUMP_GRACE:.24))continue;
+        if(!ok&&this.time-o.crossedAt<(action==='jump'?JUMP_GRACE:.24))continue;
         o.done=true;
-        if(ok)this.pass(o.type,o.crossedAt===this.time&&(o.type==='jump'?age>.16&&age<.93:
-          o.type==='duck'||Math.abs(this.lanePosition-o.safeLane)<.2));
+        if(ok)this.pass(o.type,o.crossedAt===this.time&&(action==='jump'?age>.16&&age<.93:
+          action==='duck'||Math.abs(this.lanePosition-o.safeLane)<.2));
         else this.hurt(o.type);
         if(this.status==='over')break;
       }
